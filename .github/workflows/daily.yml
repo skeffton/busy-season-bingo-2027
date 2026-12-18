@@ -1,0 +1,67 @@
+name: Bingo robot
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # every hour (picks up new sign-ups; draws once a day after draw_hour)
+  workflow_dispatch:       # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: bingo
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install cryptography
+
+      - name: Look up winners Steph has approved (closed winner issues)
+        id: approved
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          {
+            echo "titles<<EOF"
+            gh issue list --label bingo-winner --state closed --limit 300 --json title --jq '.[].title' || true
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Deal cards, draw number, check winners
+        id: bingo
+        env:
+          APPROVED_TITLES: ${{ steps.approved.outputs.titles }}
+          SHEET_CSV_URL: ${{ secrets.SHEET_CSV_URL }}
+          ROBOT_KEY: ${{ secrets.ROBOT_KEY }}
+          ALLOWED_EMAIL_DOMAIN: ${{ vars.ALLOWED_EMAIL_DOMAIN }}
+        run: python scripts/daily.py
+
+      - name: Save changes
+        run: |
+          git config user.name "bingo-robot"
+          git config user.email "bingo-robot@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Bingo update $(date -u +%F)" && git push
+
+      - name: Ask Steph to verify the winner
+        if: steps.bingo.outputs.winner_title != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: ${{ steps.bingo.outputs.winner_title }}
+        run: |
+          gh label create bingo-winner --color FFB627 --description "Bingo win to verify" --force
+          gh issue create --label bingo-winner --title "$TITLE" --body "The robot found a bingo. Drawing is paused until you verify.
+
+          - Winner still works here? Close this issue. The next round starts the next weekday morning. Then send the prize!
+          - Winner left the firm? Delete their rows from the sign-up sheet, then close this issue as \"not planned\". Within the hour their win is removed. If someone else also had bingo, you will get a new issue for them; otherwise the round continues with the same numbers."
