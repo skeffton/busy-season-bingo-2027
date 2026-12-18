@@ -214,7 +214,20 @@ def remove_departed(robot, signups, secret):
               f"safety limit of {limit}, so nobody was removed. Check the sheet.")
         return []
     robot["players"] = [p for p in robot["players"] if p["id"] in in_sheet]
+    gone_names = {p["name"] for p in gone}
+    # A winner who left the firm doesn't count; the round carries on (or the next bingo wins).
+    robot["winners"] = [w for w in robot["winners"] if w["name"] not in gone_names]
     return [p["name"] for p in gone]
+
+
+def winner_title(robot):
+    """Title of the GitHub issue the robot opens for a win. Closing it = approved."""
+    return f"Round {robot['round']} BINGO: " + ", ".join(w["name"] for w in robot["winners"])
+
+
+def is_approved(robot):
+    closed = {line.strip() for line in os.environ.get("APPROVED_TITLES", "").splitlines()}
+    return bool(robot["winners"]) and winner_title(robot) in closed
 
 
 # ---------- rounds and draws ----------
@@ -223,6 +236,8 @@ def maybe_start_new_round(robot, cfg, now):
     today_str = now.date().isoformat()
     if not robot["winners"] or robot["winners"][0]["date"] >= today_str:
         return False
+    if not is_approved(robot):
+        return False  # waiting for Steph to verify the winner (close the GitHub issue)
     if not is_draw_day(now.date(), cfg) or now.hour < int(cfg.get("draw_hour", 6)):
         return False
     robot["past_rounds"].append({
@@ -286,6 +301,7 @@ def publish(robot):
         "draws": robot["draws"],
         "winners": robot["winners"],
         "past_rounds": robot["past_rounds"],
+        "verified": is_approved(robot),
         "cards": dict(sorted(locked.items())),
     }
 
@@ -311,6 +327,7 @@ def main():
     for k, v in {"round": 1, "players": [], "draws": [], "winners": [], "past_rounds": []}.items():
         robot.setdefault(k, v)
 
+    winners_at_start = [w["name"] for w in robot["winners"]]
     signups = fetch_signups(sheet_url)
     removed = remove_departed(robot, signups, secret)
     new_round = maybe_start_new_round(robot, cfg, now)
@@ -333,9 +350,12 @@ def main():
     print(f"Winners: {[w['name'] for w in winners] or 'none yet'}")
 
     gh_out = os.environ.get("GITHUB_OUTPUT")
-    if gh_out and winners:
+    winners_changed = robot["winners"] and [w["name"] for w in robot["winners"]] != winners_at_start
+    if gh_out and winners_changed:  # new win, or a winner was removed: ask Steph to verify (again)
         with open(gh_out, "a") as f:
-            f.write(f"winners={', '.join(w['name'] for w in winners)}\n")
+            f.write(f"winner_title={winner_title(robot)}\n")
+    if robot["winners"] and not is_approved(robot):
+        print(f"Waiting for approval: close the GitHub issue titled '{winner_title(robot)}'")
 
 
 if __name__ == "__main__":
