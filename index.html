@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Busy Season Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fff6e9; --ink: #2b2240; --muted: #6e6585; --card: #ffffff; --line: #eadfce;
+    --b: #ff5d73; --i: #ffb627; --n: #2ec4b6; --g: #4d7cfe; --o: #a259ff;
+    --shadow: 0 6px 0 rgba(43,34,64,.12);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 16px/1.5 Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg);
+         background-image: radial-gradient(rgba(162,89,255,.10) 2px, transparent 2px);
+         background-size: 26px 26px; }
+  h1, h2, .fun { font-family: Fredoka, "Arial Rounded MT Bold", system-ui, sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  .title { text-align: center; margin: 6px 0 6px; font-size: clamp(34px, 8vw, 60px); line-height: 1; font-weight: 700; }
+  .title span { display: inline-block; animation: bob 2.4s ease-in-out infinite; }
+  .title .w { width: .3em; }
+  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0 22px; }
+  .chip { background: var(--card); border: 2px solid var(--ink); border-radius: 99px; padding: 4px 12px;
+          font-weight: 700; font-size: 14px; box-shadow: 0 3px 0 var(--ink); }
+
+  .panel { background: var(--card); border: 3px solid var(--ink); border-radius: 22px; padding: 20px;
+           margin-bottom: 22px; box-shadow: 0 6px 0 var(--ink); }
+  .panel h2 { margin: 0 0 14px; font-size: 22px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 22px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  /* today's ball */
+  .today { text-align: center; display: flex; flex-direction: column; justify-content: center; }
+  .ballwrap { height: 190px; display: flex; align-items: center; justify-content: center; }
+  .bigball { width: 170px; height: 170px; border-radius: 50%; border: 4px solid var(--ink); position: relative;
+             display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 0 var(--ink); cursor: pointer; }
+  .bigball .face { width: 62%; height: 62%; border-radius: 50%; background: #fff; border: 3px solid var(--ink);
+                   display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .bigball .face b { font-family: Fredoka, sans-serif; font-size: 24px; line-height: 1; }
+  .bigball .face span { font-family: Fredoka, sans-serif; font-size: 46px; font-weight: 700; line-height: 1; }
+  .bigball.mystery .face span { font-size: 52px; }
+  .bigball.mystery { animation: wiggle 1.2s ease-in-out infinite; }
+  .bigball.drop { animation: drop .9s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes wiggle { 0%,100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+  @keyframes drop { 0% { transform: translateY(-160px) rotate(-200deg) scale(.6); opacity: 0 } 100% { transform: none; opacity: 1 } }
+  .countdown { font-family: Fredoka, sans-serif; font-size: 18px; margin-top: 8px; }
+
+  /* unlock */
+  label { display: block; font-weight: 700; font-size: 14px; margin: 10px 0 4px; }
+  input[type=email], input[type=password], input[type=text] { width: 100%; font: inherit; padding: 11px 14px; border-radius: 14px;
+             border: 2px solid var(--ink); background: #fffdf8; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 400; margin-top: 10px; }
+  .err { color: #c0213b; font-weight: 700; font-size: 14px; min-height: 20px; margin-top: 8px; }
+  button { font: inherit; cursor: pointer; }
+  .btn { font-family: Fredoka, sans-serif; font-size: 18px; padding: 10px 18px; border-radius: 16px; border: 3px solid var(--ink);
+         background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
+  .btn.primary { background: var(--n); color: #fff; width: 100%; margin-top: 14px; }
+  .btn.bingo { background: var(--b); color: #fff; width: 100%; font-size: 30px; letter-spacing: 2px; margin-top: 16px; }
+  .btn.small { font-size: 15px; padding: 7px 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .row .btn { flex: 1; }
+  .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 8px 0 0; font-size: 14px; }
+
+  /* the card */
+  .hello { font-family: Fredoka, sans-serif; font-size: 20px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; max-width: 420px; margin: 0 auto; }
+  .hd { text-align: center; font-family: Fredoka, sans-serif; font-weight: 700; font-size: 30px; color: #fff; border-radius: 12px;
+        border: 3px solid var(--ink); padding: 2px 0; }
+  .sq { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: 3px solid var(--ink);
+        background: #fff; font-family: Fredoka, sans-serif; font-size: 24px; font-weight: 700; cursor: pointer; user-select: none; position: relative; }
+  .sq:hover { background: #fffbe8; }
+  .sq .dab { position: absolute; inset: 9%; border-radius: 50%; opacity: .72; animation: stamp .25s ease-out both; pointer-events: none; }
+  @keyframes stamp { 0% { transform: scale(1.8); opacity: 0 } 100% { opacity: .72 } }
+  .sq .num { position: relative; z-index: 1; }
+  .sq .dab { z-index: 0; }
+  .sq.free { background: #fff1c9; font-size: 13px; cursor: default; }
+  .sq.bad { animation: shake .4s; outline: 4px dashed #c0213b; outline-offset: 1px; }
+  @keyframes shake { 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+  .daubers { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 12px 0 0; font-size: 14px; font-weight: 700; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--ink); cursor: pointer; padding: 0; }
+  .swatch.on { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .meter { margin: 14px auto 0; max-width: 420px; }
+  .meter .bar { height: 16px; border-radius: 99px; border: 3px solid var(--ink); background: #fff; overflow: hidden; }
+  .meter .fill { height: 100%; background: repeating-linear-gradient(45deg, var(--n), var(--n) 10px, #45d6c9 10px, #45d6c9 20px); transition: width .4s; }
+  .meter .txt { font-family: Fredoka, sans-serif; text-align: center; margin-top: 6px; }
+  .result { margin-top: 12px; padding: 12px 14px; border-radius: 14px; border: 3px solid var(--ink); font-weight: 700; display: none; }
+  .result.ok { display: block; background: #fff1c9; }
+  .result.no { display: block; background: #ffe1e6; }
+
+  /* called board */
+  .board { display: grid; grid-template-columns: 34px repeat(15, 1fr); gap: 4px; }
+  .board .l { font-family: Fredoka, sans-serif; font-weight: 700; color: #fff; border-radius: 8px; display: flex; align-items: center;
+              justify-content: center; border: 2px solid var(--ink); }
+  .board .n { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 12px;
+              color: #b9b0c9; border: 2px dashed #e2d8ec; font-weight: 700; }
+  .board .n.on { color: #fff; border: 2px solid var(--ink); }
+  .board .n.latest { animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.25) } }
+  @media (max-width: 560px) { .board { grid-template-columns: 26px repeat(15, 1fr); gap: 2px; } .board .n { font-size: 9px; border-width: 1px; } }
+
+  .banner { text-align: center; font-family: Fredoka, sans-serif; font-size: 22px; background: var(--i); border: 3px solid var(--ink);
+            border-radius: 22px; padding: 16px; margin-bottom: 22px; box-shadow: 0 6px 0 var(--ink); }
+  .banner small { display: block; font-family: Nunito, sans-serif; font-size: 15px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { border: 3px solid var(--ink); border-radius: 16px; padding: 10px 14px; background: #fff1c9; }
+  .stat .k { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .stat .v { font-family: Fredoka, sans-serif; font-size: 20px; line-height: 1.2; }
+  .stat .s { font-size: 13px; color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .tile { position: relative; display: flex; gap: 12px; align-items: center; border: 3px solid var(--ink); border-radius: 18px;
+          padding: 12px; background: #fff; box-shadow: 0 4px 0 var(--ink); }
+  .tile.latest { background: #fff6d6; }
+  .tile .mini { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--ink); display: flex;
+                align-items: center; justify-content: center; }
+  .tile .mini span { width: 36px; height: 36px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); display: flex;
+                     align-items: center; justify-content: center; font-family: Fredoka, sans-serif; font-weight: 700; font-size: 15px; }
+  .tile .rd { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .tile .nm { font-family: Fredoka, sans-serif; font-size: 19px; line-height: 1.15; }
+  .tile .dt { font-size: 13px; color: var(--muted); }
+  .tile .tag { position: absolute; top: -12px; right: 12px; background: var(--b); color: #fff; font-family: Fredoka, sans-serif;
+               font-size: 13px; padding: 1px 10px; border-radius: 99px; border: 2px solid var(--ink); }
+  .empty-fame { text-align: center; padding: 18px 0 6px; font-family: Fredoka, sans-serif; font-size: 20px; }
+  .empty-fame .muted { font-family: Nunito, sans-serif; display: block; }
+  a { color: var(--g); font-weight: 700; }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<main>
+  <h1 class="title" id="title"></h1>
+  <div class="chips" id="chips"></div>
+
+  <div id="winner" class="banner" style="display:none"></div>
+
+  <div class="grid2">
+    <section class="panel today">
+      <h2>Today's number</h2>
+      <div class="ballwrap" id="ballwrap"></div>
+      <div class="muted" id="todayNote"></div>
+      <div class="countdown" id="countdown"></div>
+    </section>
+
+    <section class="panel">
+      <div id="lockedView">
+        <h2>Open my card</h2>
+        <p class="muted" style="margin:0">Your card is private. You only need to do this once per computer.</p>
+        <form id="unlockForm">
+          <label for="em">Work email</label>
+          <input id="em" type="email" autocomplete="email" placeholder="you@johnsonlambert.com">
+          <label for="pw">Secret word (from the sign-up form)</label>
+          <input id="pw" type="password" autocomplete="current-password">
+          <button class="btn primary" type="submit" id="unlockBtn">Open my card</button>
+          <div class="err" id="unlockErr"></div>
+        </form>
+      </div>
+
+      <div id="cardView" style="display:none">
+        <div class="hello"><span id="hello"></span></div>
+        <div class="card" id="card"></div>
+        <div class="daubers" id="daubers">Dauber:</div>
+        <div class="meter"><div class="bar"><div class="fill" id="fill" style="width:0"></div></div><div class="txt" id="meterTxt"></div></div>
+        <button class="btn bingo" id="bingoBtn">BINGO!</button>
+        <div id="result" class="result"></div>
+        <div class="row">
+          <button class="btn small" id="dlBtn">Download card</button>
+          <button class="btn small" id="printBtn">Print card</button>
+        </div>
+        <button class="linkbtn" id="clearBtn">Clear my marks</button>
+        <div class="muted" id="cardNote"></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Numbers called</h2>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="panel fame">
+    <h2>Hall of fame</h2>
+    <div id="fame"><div class="empty-fame">No winners yet.<span class="muted">The first spot is up for grabs!</span></div></div>
+  </section>
+
+  <section class="panel">
+      <h2>Join or get a new card</h2>
+      <p style="margin:0 0 10px">Use <a id="formLink" href="#" target="_blank" rel="noopener">the sign-up form</a>.</p>
+      <p class="muted" style="margin:0 0 6px"><b>New player?</b> Choose "Join the game" and pick a secret word. Your card is ready within the hour.</p>
+      <p class="muted" style="margin:0 0 6px"><b>Want a different card?</b> Choose "New card for next round". It's dealt when the next round starts.</p>
+      <p class="muted" style="margin:0"><b>Forgot your secret word?</b> Fill out the form again with a new one. You keep the same card.</p>
+  </section>
+</main>
+
+<script>
+const LETTERS = "BINGO";
+const COLORS = ["#ff5d73", "#ffb627", "#2ec4b6", "#4d7cfe", "#a259ff"];
+const DAUBERS = ["#ff5d73", "#ffb627", "#2ec4b6", "#4d7cfe", "#a259ff"];
+const colOf = n => Math.floor((n - 1) / 15);
+const labelOf = n => LETTERS[colOf(n)] + "-" + n;
+const $ = id => document.getElementById(id);
+let state = null, cfg = null, called = new Set(), me = null;
+
+function store(key, val) {
+  try {
+    if (val === undefined) return JSON.parse(localStorage.getItem(key) || "null");
+    if (val === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(val));
+  } catch (e) { return null; }
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = d => new Date(d + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+async function load() {
+  const bust = "?t=" + Date.now();
+  [cfg, state] = await Promise.all([
+    fetch("config.json" + bust).then(r => r.json()),
+    fetch("data/state.json" + bust).then(r => r.ok ? r.json() : {})
+  ]);
+  state = Object.assign({ round: 1, player_count: 0, draws: [], winners: [], past_rounds: [], cards: {} }, state);
+  called = new Set(state.draws.map(d => d.number));
+  render();
+}
+
+/* ---------- page ---------- */
+function render() {
+  document.title = cfg.title;
+  $("title").innerHTML = [...cfg.title].map((ch, i) => ch === " "
+    ? `<span class="w"></span>`
+    : `<span style="color:${COLORS[i % 5]};animation-delay:${i * .08}s">${esc(ch)}</span>`).join("");
+  $("chips").innerHTML = [
+    `Round ${state.round}`, `Prize: ${esc(cfg.prize)}`, `${state.player_count} players`,
+    `${fmt(cfg.start_date)} – ${fmt(cfg.end_date)}`
+  ].map(t => `<span class="chip">${t}</span>`).join("");
+  $("formLink").href = cfg.form_url;
+
+  if (state.winners.length) {
+    $("winner").style.display = "block";
+    $("winner").innerHTML = `BINGO! ${esc(state.winners.map(w => w.name).join(" & "))} won Round ${state.round} on ${labelOf(state.winners[0].on_number)}!
+      <small>Round ${state.round + 1} starts the next weekday morning. Keep your card, or ask for a new one below.</small>`;
+    if (store("bingo-seen-win") !== state.round) { setTimeout(confetti, 400); store("bingo-seen-win", state.round); }
+  }
+  renderFame();
+
+  renderBall();
+  renderBoard();
+  tick(); setInterval(tick, 1000);
+
+  const saved = store("bingo-login");
+  if (saved) { $("em").value = saved.email; $("pw").value = saved.word; unlock(saved.email, saved.word, true); }
+}
+
+function renderFame() {
+  const rounds = state.past_rounds.slice();
+  if (state.winners.length) rounds.push({ round: state.round, winners: state.winners, numbers_called: state.draws.length });
+  if (!rounds.length) return;
+  const wins = {};
+  rounds.forEach(r => r.winners.forEach(w => wins[w.name] = (wins[w.name] || 0) + 1));
+  const top = Math.max(...Object.values(wins));
+  const champs = Object.keys(wins).filter(n => wins[n] === top);
+  const fastest = rounds.reduce((a, r) => r.numbers_called < a.numbers_called ? r : a);
+  const stats = [
+    ["Rounds played", rounds.length, `${Object.keys(wins).length} different winners`],
+    ["Fastest bingo", `${fastest.numbers_called} calls`, `${esc(fastest.winners.map(w => w.name).join(" & "))}, Round ${fastest.round}`],
+    top > 1
+      ? ["Most wins", esc(champs.join(" & ")), `${top} wins${champs.length > 1 ? " each" : ""}`]
+      : ["Average round", `${Math.round(rounds.reduce((t, r) => t + r.numbers_called, 0) / rounds.length)} calls`, "until someone hits bingo"]
+  ];
+  const latest = rounds[rounds.length - 1].round;
+  $("fame").innerHTML =
+    `<div class="stats">${stats.map(s => `<div class="stat"><div class="k">${s[0]}</div><div class="v">${s[1]}</div><div class="s">${s[2]}</div></div>`).join("")}</div>
+     <div class="tiles">${rounds.slice().reverse().flatMap(r => r.winners.map(w => {
+       const n = w.on_number, c = n ? COLORS[colOf(n)] : "#ffb627";
+       return `<div class="tile ${r.round === latest ? "latest" : ""}">
+         ${r.round === latest ? `<span class="tag">Latest</span>` : ""}
+         <div class="mini" style="background:${c}"><span>${n || "#" + r.round}</span></div>
+         <div><div class="rd">Round ${r.round}${n ? " · on " + labelOf(n) : ""}</div>
+           <div class="nm">${esc(w.name)}${wins[w.name] > 1 ? ` <span class="muted" style="font-size:14px">x${wins[w.name]}</span>` : ""}</div>
+           <div class="dt">${fmt(w.date)} · ${r.numbers_called} calls</div></div></div>`;
+     })).join("")}</div>`;
+}
+
+function ballHtml(n, extra) {
+  const c = n ? COLORS[colOf(n)] : "#2b2240";
+  return `<div class="bigball ${extra || ""}" id="bigball" style="background:${c}">
+    <div class="face">${n ? `<b style="color:${c}">${LETTERS[colOf(n)]}</b><span>${n}</span>` : `<span>?</span>`}</div></div>`;
+}
+
+function renderBall() {
+  const last = state.draws[state.draws.length - 1];
+  if (!last) {
+    $("ballwrap").innerHTML = ballHtml(null, "mystery");
+    $("todayNote").textContent = `The first number drops ${fmt(cfg.start_date)}.`;
+    return;
+  }
+  const seen = store("bingo-revealed") === last.date + "-" + last.number;
+  if (seen) {
+    $("ballwrap").innerHTML = ballHtml(last.number);
+  } else {
+    $("ballwrap").innerHTML = ballHtml(null, "mystery");
+    $("bigball").onclick = () => {
+      store("bingo-revealed", last.date + "-" + last.number);
+      $("ballwrap").innerHTML = ballHtml(last.number, "drop");
+      $("todayNote").textContent = `Drawn ${fmt(last.date)} · ${state.draws.length} of 75 called`;
+      renderBoard();
+    };
+  }
+  $("todayNote").textContent = seen ? `Drawn ${fmt(last.date)} · ${state.draws.length} of 75 called` : "Tap the ball to reveal today's number!";
+}
+
+function renderBoard() {
+  const last = state.draws[state.draws.length - 1];
+  const hideLast = last && store("bingo-revealed") !== last.date + "-" + last.number;
+  let html = "";
+  for (let r = 0; r < 5; r++) {
+    html += `<div class="l" style="background:${COLORS[r]}">${LETTERS[r]}</div>`;
+    for (let i = 1; i <= 15; i++) {
+      const n = r * 15 + i;
+      const on = called.has(n) && !(hideLast && n === last.number);
+      const isLatest = last && n === last.number && on;
+      html += `<div class="n ${on ? "on" : ""} ${isLatest ? "latest" : ""}" style="${on ? "background:" + COLORS[r] : ""}">${n}</div>`;
+    }
+  }
+  $("board").innerHTML = html;
+}
+
+/* countdown to the next draw, in the game's time zone */
+function zoned(d) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: cfg.timezone, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    .formatToParts(d).map(x => [x.type, x.value]));
+  return new Date(Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second));
+}
+function nextDraw() {
+  const now = zoned(new Date());
+  const end = new Date(cfg.end_date + "T23:59:59Z"), start = new Date(cfg.start_date + "T00:00:00Z");
+  const t = new Date(Math.max(now, start)); t.setUTCHours(cfg.draw_hour, 0, 0, 0);
+  for (let k = 0; k < 400; k++) {
+    const dow = t.getUTCDay(), iso = t.toISOString().slice(0, 10);
+    const drawnToday = state.draws.some(d => d.date === iso);
+    if (t > end) return null;
+    if (!(cfg.weekdays_only && (dow === 0 || dow === 6)) && t >= start && !drawnToday && (t > now || now - t < 3600e3)) return [t, now];
+    t.setUTCDate(t.getUTCDate() + 1);
+  }
+  return null;
+}
+function tick() {
+  const nd = nextDraw();
+  if (!nd) { $("countdown").textContent = "That's a wrap on busy season!"; return; }
+  const ms = nd[0] - nd[1];
+  if (ms <= 0) { $("countdown").textContent = "Next number is dropping any minute!"; return; }
+  const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3), s = Math.floor(ms % 60e3 / 1e3);
+  const d = Math.floor(h / 24);
+  $("countdown").textContent = "Next ball in " + (d ? `${d}d ${h % 24}h ${m}m` : `${h}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`);
+}
+
+/* ---------- unlocking a private card ---------- */
+const enc = new TextEncoder();
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function sha256hex(text) {
+  const h = await crypto.subtle.digest("SHA-256", enc.encode(text));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function unlock(email, word, quiet) {
+  email = email.trim().toLowerCase(); word = word.trim().toLowerCase();
+  $("unlockErr").textContent = "";
+  if (!email || !word) { $("unlockErr").textContent = "Enter your email and secret word."; return; }
+  $("unlockBtn").textContent = "Opening…";
+  try {
+    const id = (await sha256hex(`bingo-lookup|${email}|${word}`)).slice(0, 24);
+    const entry = state.cards[id];
+    if (!entry) throw new Error("nomatch");
+    const base = await crypto.subtle.importKey("raw", enc.encode(word), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: enc.encode("bingo|" + email), iterations: 150000, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(entry.iv) }, key, b64(entry.ct));
+    me = Object.assign(JSON.parse(new TextDecoder().decode(plain)), { id });
+    store("bingo-login", { email, word });
+    showCard();
+  } catch (e) {
+    if (!quiet) $("unlockErr").textContent = e.message === "nomatch"
+      ? "No card matches that email and secret word. New sign-ups can take up to an hour to show up."
+      : "Couldn't open your card. Try refreshing the page.";
+    if (quiet) store("bingo-login", null);
+  } finally { $("unlockBtn").textContent = "Open my card"; }
+}
+
+/* ---------- the card ---------- */
+const marksKey = () => `bingo-marks-${me.id}-${cfg.start_date}-r${state.round}`;
+const getMarks = () => new Set(store(marksKey()) || []);
+function dauber() { return store("bingo-dauber") || DAUBERS[0]; }
+
+function showCard() {
+  $("lockedView").style.display = "none";
+  $("cardView").style.display = "block";
+  $("hello").textContent = `Hi, ${me.name.split(" ")[0]}!`;
+  $("result").className = "result";
+  const marks = getMarks();
+  const card = $("card");
+  card.innerHTML = [...LETTERS].map((l, i) => `<div class="hd" style="background:${COLORS[i]}">${l}</div>`).join("");
+  me.card.flat().forEach((n, idx) => {
+    const div = document.createElement("div");
+    div.className = "sq" + (n === 0 ? " free" : "");
+    div.innerHTML = `<span class="num">${n === 0 ? "FREE" : n}</span>`;
+    div.dataset.n = n;
+    if (n === 0 || marks.has(n)) addDab(div, n === 0 ? "#ffb627" : (store("bingo-dabcolor-" + n) || dauber()), true);
+    if (n !== 0) div.onclick = () => {
+      const m = getMarks();
+      div.classList.remove("bad");
+      if (m.has(n)) { m.delete(n); div.querySelector(".dab")?.remove(); }
+      else { m.add(n); const c = dauber(); store("bingo-dabcolor-" + n, c); addDab(div, c); }
+      store(marksKey(), [...m]);
+      $("result").className = "result";
+      meter();
+    };
+    card.appendChild(div);
+  });
+  $("daubers").innerHTML = "Dauber:" + DAUBERS.map(c =>
+    `<button class="swatch ${c === dauber() ? "on" : ""}" style="background:${c}" data-c="${c}" aria-label="Dauber color"></button>`).join("");
+  $("daubers").querySelectorAll(".swatch").forEach(b => b.onclick = () => {
+    store("bingo-dauber", b.dataset.c);
+    $("daubers").querySelectorAll(".swatch").forEach(x => x.classList.toggle("on", x === b));
+  });
+  $("cardNote").textContent = me.new_card_requested
+    ? `New card requested. You'll get it when Round ${state.round + 1} starts.`
+    : `Your card since Round ${me.card_since_round || 1}. Every mark saves automatically, and your card stays open on this device.`;
+  meter();
+}
+
+function addDab(div, color, instant) {
+  const d = document.createElement("span");
+  d.className = "dab";
+  d.style.background = color;
+  d.style.transform = `rotate(${Math.random() * 360}deg)`;
+  d.style.borderRadius = `${45 + Math.random() * 10}% ${55 - Math.random() * 10}% ${48 + Math.random() * 8}% ${52 - Math.random() * 8}%`;
+  if (instant) d.style.animation = "none";
+  div.appendChild(d);
+}
+
+function lines(card) {
+  const L = card.map(r => r.slice());
+  for (let c = 0; c < 5; c++) L.push(card.map(r => r[c]));
+  L.push([0, 1, 2, 3, 4].map(i => card[i][i]), [0, 1, 2, 3, 4].map(i => card[i][4 - i]));
+  return L;
+}
+
+function meter() {
+  const marks = getMarks(); marks.add(0);
+  const best = Math.max(...lines(me.card).map(line => line.filter(n => marks.has(n)).length));
+  $("fill").style.width = (best / 5 * 100) + "%";
+  const away = 5 - best;
+  $("meterTxt").textContent = away === 0 ? "You've got a full line! Hit BINGO!" :
+    away === 1 ? "1 away from bingo. So close!" : `${away} away from bingo`;
+}
+
+function checkBingo() {
+  const marks = getMarks(); marks.add(0);
+  const wrong = [...marks].filter(n => n !== 0 && !called.has(n));
+  document.querySelectorAll("#card .sq").forEach(s => s.classList.toggle("bad", wrong.includes(+s.dataset.n)));
+  const full = lines(me.card).find(line => line.every(n => marks.has(n) && (n === 0 || called.has(n))));
+  const res = $("result");
+  if (full) {
+    res.className = "result ok";
+    res.textContent = state.winners.some(w => w.name === me.name)
+      ? "BINGO confirmed! You're the winner! Steph will be in touch about your prize."
+      : "BINGO confirmed! The robot logs it at its next check (within the hour).";
+    confetti();
+  } else if (wrong.length) {
+    res.className = "result no";
+    res.textContent = `Nice try! ${wrong.map(labelOf).join(", ")} ${wrong.length > 1 ? "haven't" : "hasn't"} been called yet.`;
+  } else {
+    res.className = "result no";
+    res.textContent = "Not yet! You need 5 in a row, column or diagonal. Keep daubing!";
+  }
+}
+
+/* ---------- download / print ---------- */
+function cardFile(p) {
+  const site = location.href.split("#")[0].split("?")[0].replace(/index\.html$/, "");
+  const cells = p.card.flat().map(n => n === 0 ? `<div class="sq free on">FREE</div>` : `<div class="sq" data-n="${n}">${n}</div>`).join("");
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(cfg.title)} - ${esc(p.name)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;background:#fff6e9;color:#2b2240;margin:0;padding:24px 16px;text-align:center}
+h1{font-size:34px;margin:0}h1 span{display:inline-block}.who{font-size:20px;margin:4px 0 2px}.m{color:#6e6585;font-size:14px;margin:0 0 18px;font-family:system-ui,sans-serif}
+.card{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-width:480px;margin:0 auto}
+.hd{font-weight:700;font-size:34px;color:#fff;border:3px solid #2b2240;border-radius:12px}
+.sq{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border:3px solid #2b2240;border-radius:14px;
+background:#fff;font-size:30px;font-weight:700;cursor:pointer;position:relative;user-select:none}
+.sq.on::after{content:"";position:absolute;inset:10%;border-radius:50%;background:#ff5d73;opacity:.7}
+.free{background:#fff1c9;font-size:16px;cursor:default}.free.on::after{background:#ffb627}
+.tools{margin:18px 0}button{font:inherit;font-size:17px;padding:8px 16px;border-radius:14px;border:3px solid #2b2240;background:#fff;cursor:pointer;margin:0 4px;box-shadow:0 3px 0 #2b2240}
+.called{max-width:480px;margin:16px auto 0;font-size:14px;color:#6e6585;font-family:system-ui,sans-serif}
+@media print{.tools,.called,.tip{display:none}body{background:#fff;padding:0}.sq.on::after{display:none}.free{background:#fff}}
+</style></head><body>
+<h1>${[...cfg.title].map((ch, i) => `<span style="color:${COLORS[i % 5]}">${ch === " " ? "&nbsp;" : esc(ch)}</span>`).join("")}</h1>
+<div class="who">${esc(p.name)}</div>
+<p class="m">Card dealt in Round ${p.card_since_round || 1} · Today's number: <a href="${esc(site)}">${esc(site)}</a></p>
+<div class="card">${[...LETTERS].map((l, i) => `<div class="hd" style="background:${COLORS[i]}">${l}</div>`).join("")}${cells}</div>
+<div class="tools"><button onclick="window.print()">Print</button><button id="clr">Clear marks</button></div>
+<p class="m tip">Tap squares to mark them. Marks are saved in this browser. Your official card is on the bingo site, which checks every BINGO.</p>
+<div class="called" id="called"></div>
+<script>
+var K="bingo-file-${p.id}-${state.round}";
+function get(){try{return JSON.parse(localStorage.getItem(K)||"[]")}catch(e){return[]}}
+function put(v){try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}}
+var marks=get();
+document.querySelectorAll(".sq[data-n]").forEach(function(s){
+  var n=+s.dataset.n; if(marks.indexOf(n)>-1) s.classList.add("on");
+  s.onclick=function(){var i=marks.indexOf(n); i>-1?marks.splice(i,1):marks.push(n); s.classList.toggle("on"); put(marks);};
+});
+document.getElementById("clr").onclick=function(){marks=[];put(marks);document.querySelectorAll(".sq[data-n]").forEach(function(s){s.classList.remove("on")});};
+fetch(${JSON.stringify(site + "data/state.json")}+"?t="+Date.now()).then(function(r){return r.json()}).then(function(s){
+  if(!s.draws.length) return;
+  document.getElementById("called").innerHTML="<b>Round "+(s.round||1)+" numbers called:</b> "+s.draws.map(function(d){return d.label}).join(", ");
+}).catch(function(){});
+<\/script></body></html>`;
+}
+function downloadCard() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([cardFile(me)], { type: "text/html" }));
+  a.download = `bingo-card-${me.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.html`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function printCard() {
+  const w = window.open("", "_blank");
+  if (!w) { downloadCard(); return; }
+  w.document.write(cardFile(me).replace("</body>", "<script>setTimeout(function(){window.print()},500)<\/script></body>"));
+  w.document.close();
+}
+
+/* ---------- confetti ---------- */
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = $("confetti"), ctx = cv.getContext("2d");
+  cv.width = innerWidth; cv.height = innerHeight;
+  const bits = Array.from({ length: 180 }, () => ({
+    x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * .5, r: 4 + Math.random() * 6,
+    c: COLORS[Math.floor(Math.random() * 5)], vx: -2 + Math.random() * 4, vy: 2 + Math.random() * 4,
+    a: Math.random() * 6, va: -.2 + Math.random() * .4, round: Math.random() < .4 }));
+  const t0 = performance.now();
+  (function frame(t) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    bits.forEach(b => {
+      b.x += b.vx; b.y += b.vy; b.vy += .05; b.a += b.va;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.a); ctx.fillStyle = b.c;
+      if (b.round) { ctx.beginPath(); ctx.arc(0, 0, b.r / 1.4, 0, 7); ctx.fill(); } else ctx.fillRect(-b.r, -b.r / 2, b.r * 2, b.r);
+      ctx.restore();
+    });
+    if (t - t0 < 4500) requestAnimationFrame(frame); else ctx.clearRect(0, 0, cv.width, cv.height);
+  })(t0);
+}
+
+/* ---------- wire up ---------- */
+$("unlockForm").onsubmit = e => { e.preventDefault(); unlock($("em").value, $("pw").value); };
+$("bingoBtn").onclick = checkBingo;
+$("dlBtn").onclick = downloadCard;
+$("printBtn").onclick = printCard;
+$("clearBtn").onclick = () => { store(marksKey(), []); showCard(); };
+load().catch(() => { $("chips").innerHTML = `<span class="chip">Couldn't load the game. Try refreshing.</span>`; });
+</script>
+</body>
+</html>

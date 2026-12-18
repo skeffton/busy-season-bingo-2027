@@ -1,0 +1,10 @@
+{
+  "title": "Busy Season Bingo",
+  "start_date": "2027-01-01",
+  "end_date": "2027-06-30",
+  "weekdays_only": true,
+  "draw_hour": 6,
+  "timezone": "America/New_York",
+  "prize": "$10 gift card",
+  "form_url": "PASTE-YOUR-GOOGLE-FORM-LINK-HERE"
+}
