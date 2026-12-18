@@ -164,7 +164,7 @@
       </div>
 
       <div id="cardView" style="display:none">
-        <div class="hello"><span id="hello"></span></div>
+        <div class="hello"><span id="hello"></span><button class="linkbtn" id="signOutBtn" style="padding:0">Sign out</button></div>
         <div class="card" id="card"></div>
         <div class="daubers" id="daubers">Dauber:</div>
         <div class="meter"><div class="bar"><div class="fill" id="fill" style="width:0"></div></div><div class="txt" id="meterTxt"></div></div>
@@ -235,7 +235,7 @@ function render() {
     ? `<span class="w"></span>`
     : `<span style="color:${COLORS[i % 5]};animation-delay:${i * .08}s">${esc(ch)}</span>`).join("");
   $("chips").innerHTML = [
-    `Round ${state.round}`, `Prize: ${esc(cfg.prize)}`, `${state.player_count} players`,
+    `Round ${state.round}`, (/prize/i.test(cfg.prize) ? esc(cfg.prize) : `Prize: ${esc(cfg.prize)}`), `${state.player_count} players`,
     `${fmt(cfg.start_date)} – ${fmt(cfg.end_date)}`
   ].map(t => `<span class="chip">${t}</span>`).join("");
   $("formLink").href = cfg.form_url;
@@ -300,7 +300,8 @@ function renderBall() {
   const last = state.draws[state.draws.length - 1];
   if (!last) {
     $("ballwrap").innerHTML = ballHtml(null, "mystery");
-    $("todayNote").textContent = `The first number drops ${fmt(cfg.start_date)}.`;
+    const first = nextDraw();
+    $("todayNote").textContent = first ? `The first number drops ${fmt(first[0].toISOString().slice(0, 10))}.` : "";
     return;
   }
   const seen = store("bingo-revealed") === last.date + "-" + last.number;
@@ -566,6 +567,7 @@ function confetti() {
 /* ---------- wire up ---------- */
 $("unlockForm").onsubmit = e => { e.preventDefault(); unlock($("em").value, $("pw").value); };
 $("bingoBtn").onclick = checkBingo;
+$("signOutBtn").onclick = () => { me = null; store("bingo-login", null); $("pw").value = ""; $("result").className = "result"; $("cardView").style.display = "none"; $("lockedView").style.display = "block"; };
 $("dlBtn").onclick = downloadCard;
 $("printBtn").onclick = printCard;
 $("clearBtn").onclick = () => { store(marksKey(), []); showCard(); };
