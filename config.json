@@ -3,8 +3,9 @@
   "start_date": "2027-01-01",
   "end_date": "2027-06-30",
   "weekdays_only": true,
+  "skip_dates": ["2027-01-01", "2027-01-18", "2027-05-31"],
   "draw_hour": 6,
   "timezone": "America/New_York",
-  "prize": "$10 gift card",
+  "prize": "$10 prize",
   "form_url": "https://docs.google.com/forms/d/e/1FAIpQLSdL3hvu7tKtp7uzgnMfSfMcbc8f818aDbUOJx4j6prSszgYZg/viewform"
 }
