@@ -349,7 +349,7 @@ function nextDraw() {
     const dow = t.getUTCDay(), iso = t.toISOString().slice(0, 10);
     const drawnToday = state.draws.some(d => d.date === iso);
     if (t > end) return null;
-    if (!(cfg.weekdays_only && (dow === 0 || dow === 6)) && t >= start && !drawnToday && (t > now || now - t < 3600e3)) return [t, now];
+    if (!(cfg.weekdays_only && (dow === 0 || dow === 6)) && !(cfg.skip_dates || []).includes(iso) && t >= start && !drawnToday && (t > now || now - t < 3600e3)) return [t, now];
     t.setUTCDate(t.getUTCDate() + 1);
   }
   return null;
