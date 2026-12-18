@@ -126,6 +126,8 @@ def is_draw_day(d, cfg):
         return False
     if cfg.get("weekdays_only") and d.weekday() >= 5:
         return False
+    if d.isoformat() in cfg.get("skip_dates", []):  # holidays, e.g. MLK Day
+        return False
     return True
 
 
