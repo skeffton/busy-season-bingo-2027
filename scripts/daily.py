@@ -198,6 +198,25 @@ def process_signups(robot, signups, secret, today_str, allowed_domain):
     return added
 
 
+def remove_departed(robot, signups, secret):
+    """Deactivate players whose rows were deleted from the sign-up sheet.
+
+    Safety: if the sheet comes back empty, or would remove more than
+    max(3, a quarter of players) at once, nothing is removed (likely a glitch).
+    """
+    in_sheet = {email_fingerprint(s["email"], secret) for s in signups}
+    gone = [p for p in robot["players"] if p["id"] not in in_sheet]
+    if not gone:
+        return []
+    limit = max(3, len(robot["players"]) // 4)
+    if not signups or len(gone) > limit:
+        print(f"WARNING: {len(gone)} players missing from the sheet. That's more than the "
+              f"safety limit of {limit}, so nobody was removed. Check the sheet.")
+        return []
+    robot["players"] = [p for p in robot["players"] if p["id"] in in_sheet]
+    return [p["name"] for p in gone]
+
+
 # ---------- rounds and draws ----------
 
 def maybe_start_new_round(robot, cfg, now):
@@ -292,8 +311,12 @@ def main():
     for k, v in {"round": 1, "players": [], "draws": [], "winners": [], "past_rounds": []}.items():
         robot.setdefault(k, v)
 
+    signups = fetch_signups(sheet_url)
+    removed = remove_departed(robot, signups, secret)
     new_round = maybe_start_new_round(robot, cfg, now)
-    added = process_signups(robot, fetch_signups(sheet_url), secret, today_str, domain)
+    added = process_signups(robot, signups, secret, today_str, domain)
+    if removed:
+        print(f"Removed (no longer in the sheet): {removed}")
     drawn = maybe_draw(robot, cfg, now)
     winners = check_winners(robot, today_str)
     public = publish(robot)
