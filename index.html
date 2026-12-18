@@ -242,8 +242,12 @@ function render() {
 
   if (state.winners.length) {
     $("winner").style.display = "block";
-    $("winner").innerHTML = `BINGO! ${esc(state.winners.map(w => w.name).join(" & "))} won Round ${state.round} on ${labelOf(state.winners[0].on_number)}!
-      <small>Round ${state.round + 1} starts the next weekday morning. Keep your card, or ask for a new one below.</small>`;
+    const who = esc(state.winners.map(w => w.name).join(" & "));
+    $("winner").innerHTML = state.verified
+      ? `BINGO! ${who} won Round ${state.round} on ${labelOf(state.winners[0].on_number)}!
+         <small>Round ${state.round + 1} starts the next weekday morning. Keep your card, or ask for a new one below.</small>`
+      : `BINGO called by ${who} on ${labelOf(state.winners[0].on_number)}!
+         <small>Steph is verifying the win. Drawing is paused until then, and the next round starts once it's confirmed.</small>`;
     if (store("bingo-seen-win") !== state.round) { setTimeout(confetti, 400); store("bingo-seen-win", state.round); }
   }
   renderFame();
@@ -258,7 +262,7 @@ function render() {
 
 function renderFame() {
   const rounds = state.past_rounds.slice();
-  if (state.winners.length) rounds.push({ round: state.round, winners: state.winners, numbers_called: state.draws.length });
+  if (state.winners.length && state.verified) rounds.push({ round: state.round, winners: state.winners, numbers_called: state.draws.length });
   if (!rounds.length) return;
   const wins = {};
   rounds.forEach(r => r.winners.forEach(w => wins[w.name] = (wins[w.name] || 0) + 1));

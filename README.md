@@ -44,13 +44,18 @@ In a minute your name and card should show up on the site.
 - **Every hour:** new sign-ups get a unique card (one per email; no duplicates).
 - **Every weekday after 6am ET (Jan 1 to Jun 30):** one new number is drawn.
 - **Players** tap squares to mark their own cards and press BINGO! to check them.
-- **When someone has bingo:** the robot confirms it, puts a winner banner on the site,
-  and opens a GitHub issue (GitHub emails you). Drawing pauses for the rest of that day.
-- **Next round:** starts automatically the next weekday morning. Everyone keeps their card,
+- **When someone has bingo:** the robot confirms it, pauses drawing, shows "Steph is
+  verifying" on the site, and opens a GitHub issue (GitHub emails you).
+- **You verify the winner:**
+  - Still works here? **Close the issue.** The next round starts the next weekday morning.
+  - Left the firm? Delete their rows from the sign-up sheet, then close the issue as
+    "not planned". Their win is removed within the hour. If someone else also had bingo,
+    you get a new issue for them. Otherwise the round continues with the same numbers.
+- **Next round:** starts only after you approve. Everyone keeps their card,
   except people who submitted "New card for next round". They get a fresh, unique card.
   (New cards are never swapped in mid-round.)
-- **Printing or saving a card:** on the site, pick your name, then **Print my card** or
-  **Download my card**. The download is a single file people can open any time to tap and
+- **Printing or saving a card:** on the site, open your card, then **Print card** or
+  **Download card**. The download is a single file people can open any time to tap and
   mark. If they get a new card later, they just download again.
 
 ## Privacy
@@ -60,6 +65,12 @@ In a minute your name and card should show up on the site.
   names appear on the site.
 - Forgot your secret word? Fill out the form again ("Join the game") with a new one.
   You keep the same card.
+
+## Removing a player (e.g., they leave the firm)
+Delete all of that person's rows from the sign-up Google Sheet. Within the hour the robot
+removes their card. Past winners stay in the Hall of Fame.
+Safety: if a lot of rows disappear at once (more than 3, or a quarter of players), the robot
+removes nobody and writes a warning in that run's log on the Actions tab.
 
 ## Good to know
 - Marks are saved in each person's browser. If someone switches computers, they re-mark
